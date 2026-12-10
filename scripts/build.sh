@@ -16,7 +16,9 @@ fi
 scripts/ensure-pebble-sdk.sh
 mise run prepare-package -- "$profile"
 node scripts/prepare-fixture.js
-pebble build "$@"
+
+# Let Pebble use the active SDK's ARM tools instead of Nix's compiler overrides.
+env -u CC -u AR -u PEBBLE_EXTRA_PATH pebble build "$@"
 
 if [[ "$profile" == "dev" ]]; then
   cp build/forecaswatch2.pbw build/forecaswatch2-dev.pbw

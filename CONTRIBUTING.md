@@ -8,8 +8,11 @@ Prerequisites: [Node.js](https://nodejs.org/en/) and [mise](https://mise.jdx.dev
 # Install toolchain from mise.toml
 mise install
 
+# Generate package.json
+mise run prepare-package
+
 # Install JS dependencies
-npm install
+mise exec -- npm ci
 
 # Build dev (default)
 mise build
