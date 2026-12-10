@@ -1,4 +1,6 @@
 var meta = require('../../../package.json');
+var versionLabel = "v" + meta.version + (meta.buildProfile === "dev" ? " (dev)" : "");
+
 module.exports = [
     {
         "type": "heading",
@@ -125,7 +127,7 @@ module.exports = [
                 "type": "color",
                 "label": "Sunday color",
                 "messageKey": "colorSunday",
-                "defaultValue": "#FFFFFF",
+                "defaultValue": "#FF0055",
                 "sunlight": false,
                 "capabilities": ["COLOR"]
             },
@@ -133,7 +135,7 @@ module.exports = [
                 "type": "color",
                 "label": "Saturday color",
                 "messageKey": "colorSaturday",
-                "defaultValue": "#FFFFFF",
+                "defaultValue": "#FF0055",
                 "sunlight": false,
                 "capabilities": ["COLOR"]
             },
@@ -141,8 +143,8 @@ module.exports = [
                 "type": "color",
                 "label": "US federal holidays color",
                 "messageKey": "colorUSFederal",
-                "defaultValue": "#FFFFFF",
-                "description": "White (default) means disable",
+                "defaultValue": "#FF0055",
+                "description": "White means disable",
                 "sunlight": false,
                 "capabilities": ["COLOR"]
             },
@@ -172,10 +174,25 @@ module.exports = [
                 ]
             },
             {
+                "type": "toggle",
+                "label": "Day/night shading",
+                "messageKey": "dayNightShading",
+                "defaultValue": true,
+                "description": "Show hatch shading between sunset and sunrise to distinguish day and night on the forecast graph."
+            },
+            {
+                "type": "toggle",
+                "label": "Precipitation amount",
+                "messageKey": "precipAmountBars",
+                "defaultValue": true,
+                "description": "Show bars for the hourly precipitation amount. Shorter bars indicate lighter rain. Full-height bars indicate heavy rain above 0.75 in (19 mm) per hour."
+            },
+            {
                 "type": "radiogroup",
                 "label": "Provider",
                 "messageKey": "provider",
                 "defaultValue": "wunderground",
+                "description": "Weather data by <a href='https://open-meteo.com/'>Open-Meteo.com</a>, licensed under <a href='https://creativecommons.org/licenses/by/4.0/'>CC BY 4.0</a>.",
                 "options": [
                     {
                         "label": "Weather Underground",
@@ -184,6 +201,10 @@ module.exports = [
                     {
                         "label": "OpenWeatherMap",
                         "value": "openweathermap"
+                    },
+                    {
+                        "label": "Open-Meteo",
+                        "value": "openmeteo"
                     }
                 ]
             },
@@ -197,7 +218,7 @@ module.exports = [
                 "type": "toggle",
                 "label": "Force weather fetch",
                 "messageKey": "fetch",
-                "description": "Last successful fetch:<br><span id='lastFetchSpan'>Never :(</span>"
+                "description": "Last successful fetch:<br><span id='lastFetchSpan'>Never :(</span><span id='lastAttemptBlock'></span>"
             },
             {
                 "type": "input",
@@ -253,6 +274,13 @@ module.exports = [
                     }
                 ]
             },
+            {
+                "type": "toggle",
+                "label": "Share anonymous telemetry",
+                "messageKey": "telemetryEnabled",
+                "defaultValue": true,
+                "description": "<span style=\"color:#9aa0a6;font-size:0.82em;line-height:1.35;\">Share privacy-respecting weather telemetry to improve reliability and understand usage patterns. Learn more about what gets sent in the <a href=\"https://github.com/mattrossman/forecaswatch2#telemetry\">Telemetry section</a>.</span>"
+            },
         ]
     },
     {
@@ -261,6 +289,6 @@ module.exports = [
     },
     {
         "type": "text",
-        "defaultValue": "v" + meta.version
+        "defaultValue": versionLabel
     }
 ]

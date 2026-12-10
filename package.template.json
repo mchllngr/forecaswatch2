@@ -1,29 +1,26 @@
 {
   "name": "forecaswatch2",
   "author": "Michael Langer",
-  "version": "1.24.0",
+  "version": "1.38.0",
+  "buildProfile": "{{buildProfile}}",
   "keywords": [
     "pebble-app"
   ],
   "private": true,
-  "scripts": {
-    "start": "docker run -dit --name=forecaswatch2 --platform=linux/amd64 -v $PWD:/forecaswatch2 rebble/pebble-sdk",
-    "stop": "docker rm -f forecaswatch2",
-    "shell": "docker exec -it -w /forecaswatch2 forecaswatch2 bash",
-    "build": "docker exec -w /forecaswatch2 forecaswatch2 bash -c \"pebble build\""
-  },
   "dependencies": {
     "suncalc": "^1.9.0"
   },
   "pebble": {
-    "displayName": "ForecasWatch 2 (Fork)",
-    "uuid": "423f9514-46af-4654-ac51-da421ae871b5",
+    "displayName": "{{displayName}}",
+    "uuid": "{{uuid}}",
     "sdkVersion": "3",
     "enableMultiJS": true,
     "targetPlatforms": [
       "aplite",
       "basalt",
-      "diorite"
+      "diorite",
+      "emery",
+      "flint"
     ],
     "watchapp": {
       "watchface": true
@@ -53,6 +50,12 @@
           "name": "IMAGE_BT_CONNECT",
           "file": "img/bt.png",
           "memoryFormat": "1BitPalette"
+        },
+        {
+          "type": "bitmap",
+          "name": "IMAGE_BATTERY_CHARGING",
+          "file": "img/battery-charging.png",
+          "memoryFormat": "1BitPalette"
         }
       ]
     },
@@ -63,11 +66,13 @@
     "messageKeys": [
       "TEMP_TREND_INT16",
       "PRECIP_TREND_UINT8",
+      "PRECIP_AMOUNT_TREND_UINT8",
       "FORECAST_START",
       "NUM_ENTRIES",
       "CURRENT_TEMP",
       "CITY",
       "SUN_EVENTS",
+      "WATCH_HAS_FORECAST_DATA",
       "CLAY_CELSIUS",
       "CLAY_TIME_LEAD_ZERO",
       "CLAY_AXIS_12H",
@@ -83,7 +88,9 @@
       "CLAY_COLOR_SATURDAY",
       "CLAY_COLOR_SUNDAY",
       "CLAY_COLOR_US_FEDERAL",
-      "CLAY_COLOR_TIME"
+      "CLAY_COLOR_TIME",
+      "CLAY_DAY_NIGHT_SHADING",
+      "CLAY_PRECIP_AMOUNT_BARS"
     ]
   }
 }
