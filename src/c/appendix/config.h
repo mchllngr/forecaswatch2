@@ -2,6 +2,9 @@
 
 #include <pebble.h>
 
+// Temporary background for checking the watchface layout in the emulator.
+#define WATCHFACE_BACKGROUND_COLOR PBL_IF_COLOR_ELSE(GColorDarkGray, GColorBlack)
+
 enum TimeFont {
     TIME_FONT_ROBOTO = 0,
     TIME_FONT_LECO = 1,

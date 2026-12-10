@@ -28,9 +28,18 @@ static Layer *s_calendar_layer;
 static GRect calendar_cell_rect(GRect bounds, int i) {
     const int box_w = bounds.size.w / DAYS_PER_WEEK;
     const int box_h = bounds.size.h / NUM_WEEKS;
+#ifdef PBL_ROUND
+    // Center the leftover pixels around the grid to keep every cell on the same pitch.
+    const int grid_x = (bounds.size.w - box_w * DAYS_PER_WEEK) / 2;
+    const int grid_y = (bounds.size.h - box_h * NUM_WEEKS) / 2;
+    return GRect(grid_x + (i % DAYS_PER_WEEK) * box_w,
+                 grid_y + (i / DAYS_PER_WEEK) * box_h,
+                 box_w, box_h);
+#else
     return GRect((i % DAYS_PER_WEEK) * bounds.size.w / DAYS_PER_WEEK,
                  (i / DAYS_PER_WEEK) * bounds.size.h / NUM_WEEKS,
                  box_w, box_h);
+#endif
 }
 
 #ifdef PBL_PLATFORM_EMERY
@@ -45,10 +54,14 @@ static int emery_calendar_text_shift_x(const char *text) {
 }
 #endif
 
-#if defined(PBL_PLATFORM_EMERY) || defined(PBL_PLATFORM_GABBRO)
+#if defined(PBL_PLATFORM_EMERY) || defined(PBL_ROUND)
 static GRect calendar_text_rect(GRect cell_rect, const char *text, GFont font) {
     // Measure real glyph bounds to vertically center text in each date cell.
+#ifdef PBL_ROUND
+    const GRect measure_box = GRect(0, 0, cell_rect.size.w, cell_rect.size.h + 12);
+#else
     const GRect measure_box = GRect(0, 0, cell_rect.size.w, cell_rect.size.h);
+#endif
     const GSize text_size = graphics_text_layout_get_content_size(
         text, font, measure_box, GTextOverflowModeFill, GTextAlignmentCenter);
     int text_x = cell_rect.origin.x;
@@ -156,18 +169,20 @@ static GColor today_color() {
 
 static void calendar_update_proc(Layer *layer, GContext *ctx) {
     GRect bounds = layer_get_bounds(layer);
-    int w = bounds.size.w;
-    int h = bounds.size.h;
-    const int box_w = w / DAYS_PER_WEEK;
-    const int box_h = h / NUM_WEEKS;
 
     // Calculate which box holds today's date
     const int i_today = config_n_today();
 
+#ifndef PBL_ROUND
+    const int w = bounds.size.w;
+    const int h = bounds.size.h;
+    const int box_w = w / DAYS_PER_WEEK;
+    const int box_h = h / NUM_WEEKS;
     graphics_context_set_fill_color(ctx, today_color());
     graphics_fill_rect(ctx,
         GRect((i_today % DAYS_PER_WEEK) * w / DAYS_PER_WEEK, (i_today / DAYS_PER_WEEK) * h / NUM_WEEKS,
         box_w, box_h), 1, GCornersAll);
+#endif
 
     for (int i = 0; i < NUM_WEEKS * DAYS_PER_WEEK; ++i) {
         struct tm t = relative_tm(i - i_today);
@@ -180,6 +195,14 @@ static void calendar_update_proc(Layer *layer, GContext *ctx) {
         char buffer[4];
         GFont font = fonts_get_system_font(bold ? CALENDAR_FONT_KEY_BOLD : CALENDAR_FONT_KEY);
         GRect cell_rect = calendar_cell_rect(bounds, i);
+#ifdef PBL_ROUND
+        if (i == i_today) {
+            // Keep the badge inside the date cell so it cannot cover adjacent weeks.
+            const GRect badge = grect_inset(cell_rect, GEdgeInsets(1));
+            graphics_context_set_fill_color(ctx, today_color());
+            graphics_fill_rect(ctx, badge, 5, GCornersAll);
+        }
+#endif
 
         graphics_context_set_text_color(ctx, text_color);
         graphics_draw_text(ctx,

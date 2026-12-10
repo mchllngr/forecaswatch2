@@ -18,8 +18,8 @@ static void loading_update_proc(Layer *layer, GContext *ctx) {
     int w = bounds.size.w;
     int h = bounds.size.h;
 
-    // Black out the weather components
-    graphics_context_set_fill_color(ctx, GColorBlack);
+    // Cover the weather layers while no data is available.
+    graphics_context_set_fill_color(ctx, WATCHFACE_BACKGROUND_COLOR);
     graphics_fill_rect(ctx, GRect(0, 0, w, h), 0, GCornerNone);
 }
 

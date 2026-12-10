@@ -47,18 +47,29 @@ static void maybe_unload_battery_power_bitmap(bool show_power_icon) {
     }
 }
 
-static void draw_power_icon(GContext *ctx, int h, GBitmap *icon_bitmap) {
-    GRect icon_bounds = gbitmap_get_bounds(icon_bitmap);
-    int icon_x = 0;
-    int icon_y = (h - icon_bounds.size.h) / 2;
-
+static void draw_power_icon(GContext *ctx, GBitmap *icon_bitmap, GRect frame) {
     graphics_context_set_compositing_mode(ctx, GCompOpSet);
-    graphics_draw_bitmap_in_rect(
-        ctx,
-        icon_bitmap,
-        GRect(icon_x, icon_y, icon_bounds.size.w, icon_bounds.size.h));
+    graphics_draw_bitmap_in_rect(ctx, icon_bitmap, frame);
     graphics_context_set_compositing_mode(ctx, GCompOpAssign);
 }
+
+#ifdef PBL_ROUND
+static void draw_battery_arc(GContext *ctx, GRect dial, int battery_level) {
+    const GRect arc = grect_inset(dial, GEdgeInsets(6));
+    const int32_t start = DEG_TO_TRIGANGLE(81);
+    const int32_t end = DEG_TO_TRIGANGLE(99);
+    const int32_t filled_start = end - (end - start) * battery_level / 100;
+
+    graphics_context_set_stroke_width(ctx, 3);
+    graphics_context_set_stroke_color(ctx, GColorLightGray);
+    graphics_draw_arc(ctx, arc, GOvalScaleModeFitCircle, start, end);
+
+    if (battery_level > 0) {
+        graphics_context_set_stroke_color(ctx, get_battery_color(battery_level));
+        graphics_draw_arc(ctx, arc, GOvalScaleModeFitCircle, filled_start, end);
+    }
+}
+#endif
 
 static void battery_update_proc(Layer *layer, GContext *ctx) {
     GRect bounds = layer_get_bounds(layer);
@@ -70,6 +81,20 @@ static void battery_update_proc(Layer *layer, GContext *ctx) {
 
     maybe_unload_battery_power_bitmap(show_power_icon);
 
+#ifdef PBL_ROUND
+    // This layer covers only the right edge, so the dial's center is outside its bounds.
+    const GRect dial = GRect(w - h, 0, h, h);
+    draw_battery_arc(ctx, dial, battery_level);
+
+    if (show_power_icon) {
+        ensure_battery_power_bitmap_loaded();
+        const GRect icon_ring = grect_inset(dial, GEdgeInsets(16));
+        const GSize icon_size = gbitmap_get_bounds(s_battery_power_bitmap).size;
+        const GRect frame = grect_centered_from_polar(icon_ring, GOvalScaleModeFitCircle,
+                                                    DEG_TO_TRIGANGLE(90), icon_size);
+        draw_power_icon(ctx, s_battery_power_bitmap, frame);
+    }
+#else
     int battery_x = BATTERY_POWER_ICON_W + ICON_SPACING;
     int battery_total_w = w - battery_x;
     int battery_w = battery_total_w - BATTERY_NUB_W;
@@ -90,7 +115,9 @@ static void battery_update_proc(Layer *layer, GContext *ctx) {
 
     if (show_power_icon) {
         ensure_battery_power_bitmap_loaded();
-        draw_power_icon(ctx, h, s_battery_power_bitmap);
+        const GSize icon_size = gbitmap_get_bounds(s_battery_power_bitmap).size;
+        draw_power_icon(ctx, s_battery_power_bitmap,
+                        GRect(0, (h - icon_size.h) / 2, icon_size.w, icon_size.h));
     }
 
     // Draw the white battery outline
@@ -102,6 +129,7 @@ static void battery_update_proc(Layer *layer, GContext *ctx) {
     graphics_draw_rect(
         ctx,
         GRect(battery_x + battery_w - 1, h / 2 - BATTERY_NUB_H / 2, BATTERY_NUB_W + 1, BATTERY_NUB_H));
+#endif
 }
 
 void battery_layer_create(Layer* parent_layer, GRect frame) {

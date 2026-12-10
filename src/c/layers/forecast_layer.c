@@ -38,13 +38,13 @@
 #define FORECAST_BOTTOM_PAD 0
 #endif
 #define NIGHT_HATCH_SPACING PBL_IF_COLOR_ELSE(6, 7)
-#define NIGHT_HATCH_COLOR GColorDarkGray
+#define NIGHT_HATCH_COLOR GColorBlack
 #define PRECIP_FILL_COLOR PBL_IF_COLOR_ELSE(GColorCobaltBlue, GColorLightGray)
 #define PRECIP_AMOUNT_FILL_COLOR PBL_IF_COLOR_ELSE(GColorIslamicGreen, GColorBlack)
 #define PRECIP_AMOUNT_STROKE_COLOR PBL_IF_COLOR_ELSE(GColorMintGreen, GColorWhite)
 #define NIGHT_PRECIP_FILL_COLOR PBL_IF_COLOR_ELSE(GColorDukeBlue, GColorLightGray)
 #define NIGHT_HATCH_COLOR_PRECIP PBL_IF_COLOR_ELSE(GColorBlue, GColorWhite)
-#define NIGHT_BOUNDARY_COLOR PBL_IF_COLOR_ELSE(GColorDarkGray, GColorLightGray)
+#define NIGHT_BOUNDARY_COLOR PBL_IF_COLOR_ELSE(GColorBlack, GColorLightGray)
 #define NIGHT_BOUNDARY_COLOR_PRECIP PBL_IF_COLOR_ELSE(GColorVividCerulean, GColorWhite)
 #define FORECAST_STEP_SECONDS (60 * 60)
 #define DAY_SECONDS (24 * 60 * 60)
@@ -112,8 +112,9 @@ static RenderSpec make_render_spec()
 static ForecastLayout compute_layout(GRect bounds)
 {
     ForecastLayout layout;
+    const int graph_height = bounds.size.h - FORECAST_BOTTOM_PAD;
     layout.graph_bounds = GRect(s_axis_left_w, 0, bounds.size.w - s_axis_left_w - FORECAST_RIGHT_PAD,
-                                bounds.size.h - FORECAST_BOTTOM_PAD);
+                                graph_height);
     layout.graph_plot_rect = GRect(layout.graph_bounds.origin.x, 0, layout.graph_bounds.size.w, layout.graph_bounds.size.h - BOTTOM_AXIS_H);
     layout.w = layout.graph_bounds.size.w;
     layout.h = layout.graph_bounds.size.h;
@@ -500,7 +501,7 @@ static void forecast_update_proc(Layer *layer, GContext *ctx)
     MemoryHeapProbe redraw_probe = MEMORY_HEAP_PROBE_START("forecast_update");
     if (num_entries < 2)
     {
-        graphics_context_set_fill_color(ctx, GColorBlack);
+        graphics_context_set_fill_color(ctx, WATCHFACE_BACKGROUND_COLOR);
         graphics_fill_rect(ctx, bounds, 0, GCornerNone);
         MEMORY_LOG_HEAP("forecast_update:exit");
         return;
@@ -569,7 +570,7 @@ static void forecast_update_proc(Layer *layer, GContext *ctx)
         // emery: draw emphasized major/minor bottom-axis ticks for improved readability.
 #ifdef PBL_PLATFORM_EMERY
         const bool is_label_tick = (i % entries_per_label) == 0;
-        const GColor tick_color = is_label_tick ? GColorLightGray : GColorDarkGray;
+        const GColor tick_color = is_label_tick ? GColorLightGray : GColorBlack;
         graphics_context_set_stroke_width(ctx, 1);
         graphics_context_set_stroke_color(ctx, tick_color);
         graphics_draw_line(ctx,
@@ -713,7 +714,7 @@ static void forecast_update_proc(Layer *layer, GContext *ctx)
     const int16_t axis_y = h - BOTTOM_AXIS_H;
     graphics_draw_line(ctx, GPoint(graph_bounds.origin.x, axis_y), GPoint(graph_bounds.origin.x + w, axis_y));
     // And for the left side axis
-    graphics_context_set_fill_color(ctx, GColorBlack);
+    graphics_context_set_fill_color(ctx, WATCHFACE_BACKGROUND_COLOR);
     graphics_fill_rect(ctx, GRect(0, 0, s_axis_left_w, h - BOTTOM_AXIS_H), 0, GCornerNone); // Paint over plot bleeding
     graphics_draw_line(ctx, GPoint(graph_bounds.origin.x, 0), GPoint(graph_bounds.origin.x, axis_y));
     graphics_context_set_text_color(ctx, GColorWhite);

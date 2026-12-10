@@ -8,21 +8,38 @@
 #define CITY_INIT_WIDTH 100
 #define MARGIN 2
 
-// emery: use larger text and arrow geometry
 #ifdef PBL_PLATFORM_EMERY
+// emery: keep the original offset for the larger weather font.
 #define CITY_FONT_KEY FONT_KEY_GOTHIC_18
-#define SUN_EVENT_FONT_KEY FONT_KEY_GOTHIC_18
+#define CITY_FONT_OFFSET FONT_18_OFFSET
+#elif defined(PBL_PLATFORM_GABBRO)
+#define CITY_FONT_KEY FONT_KEY_GOTHIC_18
+// Keep the taller glyphs aligned to the original top of the round weather row.
+#define CITY_FONT_OFFSET (FONT_18_OFFSET - 2)
+#else
+#define CITY_FONT_KEY FONT_KEY_GOTHIC_14
+#define CITY_FONT_OFFSET FONT_14_OFFSET
+#endif
+
+#if defined(PBL_PLATFORM_EMERY) || defined(PBL_PLATFORM_GABBRO)
+// Match the taller glyphs on the larger weather rows.
 #define ARROW_H 10
 #define ARROW_HEAD_H 4
 #define ARROW_HEAD_W 3
 #define ARROW_W 8
 #else
-#define CITY_FONT_KEY FONT_KEY_GOTHIC_14
-#define SUN_EVENT_FONT_KEY FONT_KEY_GOTHIC_14
 #define ARROW_H 8
 #define ARROW_HEAD_H 3
 #define ARROW_HEAD_W 2
 #define ARROW_W 6
+#endif
+
+#ifdef PBL_ROUND
+#define CURRENT_TEMP_FONT_KEY CITY_FONT_KEY
+#define CURRENT_TEMP_FONT_OFFSET CITY_FONT_OFFSET
+#else
+#define CURRENT_TEMP_FONT_KEY FONT_KEY_GOTHIC_18
+#define CURRENT_TEMP_FONT_OFFSET FONT_18_OFFSET
 #endif
 
 static GRect frame_curr_temp;
@@ -61,18 +78,17 @@ static void city_layer_refresh() {
     GRect bounds = layer_get_bounds(s_weather_status_layer);
     GSize size = text_layer_get_content_size(s_city_layer);
     int x = frame_curr_temp.origin.x + frame_curr_temp.size.w + MARGIN * 2;
-    int y;
-    int h;
-    // emery: align city text baseline with 18px font metrics instead of 14px metrics.
-#ifdef PBL_PLATFORM_EMERY
-    y = -FONT_18_OFFSET;
-    h = size.h + FONT_18_OFFSET;
+#ifdef PBL_ROUND
+    // Keep the city on the centerline even when the temperature and sun time differ in width.
+    const int right_inset = frame_sun_event.size.w + MARGIN * 2;
+    if (right_inset > x) {
+        x = right_inset;
+    }
+    int w = bounds.size.w - 2 * x;
 #else
-    y = -FONT_14_OFFSET;
-    h = size.h + FONT_14_OFFSET;
-#endif
     int w = bounds.size.w - frame_curr_temp.size.w - frame_sun_event.size.w - MARGIN * 4;
-    text_layer_move_frame(s_city_layer, GRect(x, y, w, h));
+#endif
+    text_layer_move_frame(s_city_layer, GRect(x, -CITY_FONT_OFFSET, w, size.h + CITY_FONT_OFFSET));
 }
 
 static void current_temp_layer_refresh() {
@@ -83,8 +99,8 @@ static void current_temp_layer_refresh() {
     // Dynamic resizing
     text_layer_move_frame(s_current_temp_layer, GRect(0, 0, 100, 100));  // Make it big so content doesn't get clipped
     GSize size = text_layer_get_content_size(s_current_temp_layer);
-    text_layer_move_frame(s_current_temp_layer, GRect(MARGIN, -FONT_18_OFFSET, size.w, size.h));
-    frame_curr_temp = GRect(0, -FONT_18_OFFSET, size.w + MARGIN, size.h);
+    text_layer_move_frame(s_current_temp_layer, GRect(MARGIN, -CURRENT_TEMP_FONT_OFFSET, size.w, size.h));
+    frame_curr_temp = GRect(0, -CURRENT_TEMP_FONT_OFFSET, size.w + MARGIN, size.h);
 }
 
 static void sun_event_layer_refresh() {
@@ -104,16 +120,10 @@ static void sun_event_layer_refresh() {
     // Dynamic resizing
     text_layer_move_frame(s_next_sun_event_layer, GRect(0, 0, 100, 100));  // Make it big so content doesn't get clipped
     GSize size = text_layer_get_content_size(s_next_sun_event_layer);
-    int y;
-    // emery: align sun-event text baseline with 18px font metrics instead of 14px metrics.
-#ifdef PBL_PLATFORM_EMERY
-    y = -FONT_18_OFFSET;
-#else
-    y = -FONT_14_OFFSET;
-#endif
     text_layer_move_frame(s_next_sun_event_layer,
-        GRect(bounds.size.w - MARGIN - ARROW_W - size.w, y, size.w + ARROW_W, size.h));
-    frame_sun_event = GRect(bounds.size.w - MARGIN - ARROW_W - size.w, y, size.w + ARROW_W + MARGIN, size.h);
+        GRect(bounds.size.w - MARGIN - ARROW_W - size.w, -CITY_FONT_OFFSET, size.w + ARROW_W, size.h));
+    frame_sun_event = GRect(bounds.size.w - MARGIN - ARROW_W - size.w, -CITY_FONT_OFFSET,
+                           size.w + ARROW_W + MARGIN, size.h);
 }
 
 static void weather_status_layer_init(GRect bounds) {
@@ -121,11 +131,11 @@ static void weather_status_layer_init(GRect bounds) {
     int w = bounds.size.w;
 
     // Current temperature
-    s_current_temp_layer = text_layer_create(GRect(MARGIN, -FONT_18_OFFSET, 40, 25));
+    s_current_temp_layer = text_layer_create(GRect(MARGIN, -CURRENT_TEMP_FONT_OFFSET, 40, 25));
     text_layer_set_background_color(s_current_temp_layer, GColorClear);
     text_layer_set_text_alignment(s_current_temp_layer, GTextAlignmentLeft);
     text_layer_set_text_color(s_current_temp_layer, GColorWhite);
-    text_layer_set_font(s_current_temp_layer, fonts_get_system_font(FONT_KEY_GOTHIC_18));
+    text_layer_set_font(s_current_temp_layer, fonts_get_system_font(CURRENT_TEMP_FONT_KEY));
 
     // City where weather was fetched
     s_city_layer = text_layer_create(GRect(w/2 - CITY_INIT_WIDTH/2, -FONT_14_OFFSET, CITY_INIT_WIDTH, 25));
@@ -142,7 +152,7 @@ static void weather_status_layer_init(GRect bounds) {
     text_layer_set_background_color(s_next_sun_event_layer, GColorClear);
     text_layer_set_text_alignment(s_next_sun_event_layer, GTextAlignmentLeft);
     text_layer_set_text_color(s_next_sun_event_layer, GColorWhite);
-    text_layer_set_font(s_next_sun_event_layer, fonts_get_system_font(SUN_EVENT_FONT_KEY));
+    text_layer_set_font(s_next_sun_event_layer, fonts_get_system_font(CITY_FONT_KEY));
 
     current_temp_layer_refresh();
     sun_event_layer_refresh();
@@ -166,6 +176,8 @@ static void weather_status_update_proc(Layer *layer, GContext *ctx) {
     // emery: place arrow lower so it is vertically centered in the taller status row.
 #ifdef PBL_PLATFORM_EMERY
     gpath_move_to(s_arrow_path, GPoint(w - 4, bounds.size.h - (ARROW_H / 2) - 4));
+#elif defined(PBL_PLATFORM_GABBRO)
+    gpath_move_to(s_arrow_path, GPoint(w - 4, bounds.size.h / 2 - 1));
 #else
     gpath_move_to(s_arrow_path, GPoint(w - 4, 6));
 #endif

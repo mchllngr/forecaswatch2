@@ -46,18 +46,25 @@ static GRect round_band_frame(GRect bounds, int y, int height, int max_width) {
 
 static void create_round_layers(Layer *parent, GRect bounds) {
 #ifdef PBL_PLATFORM_GABBRO
-    const GRect status = round_band_frame(bounds, 32, 22, 166);
-    const GRect calendar = round_band_frame(bounds, 54, 60, 198);
-    const GRect time = round_band_frame(bounds, 116, 46, 216);
-    const GRect weather = round_band_frame(bounds, 164, 16, 192);
-    const GRect forecast = round_band_frame(bounds, 180, 50, 180);
+    const GRect status = round_band_frame(bounds, 22, 22, 166);
+    const GRect calendar = round_band_frame(bounds, 45, 60, 198);
+    const int time_height = 46;
+    const int time_width = 216;
+    const int time_offset_y = 0;
+    const GRect weather = round_band_frame(bounds, 159, 16, 220);
+    const GRect forecast = round_band_frame(bounds, 175, 49, 194);
 #else
-    const GRect status = round_band_frame(bounds, 24, 15, 126);
-    const GRect calendar = round_band_frame(bounds, 40, 28, 144);
-    const GRect time = round_band_frame(bounds, 68, 41, 170);
-    const GRect weather = round_band_frame(bounds, 109, 15, 144);
-    const GRect forecast = round_band_frame(bounds, 124, 40, 120);
+    const GRect status = round_band_frame(bounds, 16, 15, 126);
+    const GRect calendar = round_band_frame(bounds, 33, 34, 144);
+    const int time_height = 38;
+    const int time_width = 170;
+    const int time_offset_y = -1;
+    const GRect weather = round_band_frame(bounds, 108, 14, 156);
+    const GRect forecast = round_band_frame(bounds, 122, 39, 130);
 #endif
+    // Center the visible clock glyphs, accounting for the font offset on Chalk.
+    const int time_y = (bounds.size.h - time_height) / 2 + time_offset_y;
+    const GRect time = round_band_frame(bounds, time_y, time_height, time_width);
 
     forecast_layer_create(parent, forecast);
     weather_status_layer_create(parent, weather);
@@ -85,7 +92,7 @@ static void main_window_load(Window *window) {
     // Get information about the Window
     Layer *window_layer = window_get_root_layer(window);
     GRect bounds = layer_get_bounds(window_layer);
-    window_set_background_color(window, GColorBlack);
+    window_set_background_color(window, WATCHFACE_BACKGROUND_COLOR);
 
 #ifdef PBL_ROUND
     create_round_layers(window_layer, bounds);

@@ -71,7 +71,9 @@ void time_layer_tick() {
     int content_w = time_size.w + (g_config->show_am_pm ? am_pm_size.w : 0);
     int text_h = time_size.h - MT_TIME; // Remove top margin, approximately
     int text_top = -MT_TIME + (bounds.size.h/2 - text_h/2);
-    int text_left = bounds.size.w / 2 - content_w / 2;
+    // On round displays the digits stay centered when the suffix is visible.
+    int centered_width = PBL_IF_ROUND_ELSE(time_size.w, content_w);
+    int text_left = bounds.size.w / 2 - centered_width / 2;
 
     // emery: nudge LECO time text upward slightly to keep optical centering.
 #ifdef PBL_PLATFORM_EMERY

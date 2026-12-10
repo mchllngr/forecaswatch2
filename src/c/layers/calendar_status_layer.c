@@ -10,8 +10,8 @@
 #define MONTH_FONT_OFFSET 7
 #define ICON_SLOT_1 GRect(PADDING, 0, 10, 10)
 #define ICON_SLOT_2 GRect(PADDING * 2 + 10, 0, 10, 10)
-// Center the icons within the status row on the larger and round layouts.
-#if defined(PBL_PLATFORM_EMERY) || defined(PBL_ROUND)
+// emery: center the icons within the taller status row.
+#ifdef PBL_PLATFORM_EMERY
 #define STATUS_ICON_Y(bounds_h, icon_h) (((bounds_h) - (icon_h)) / 2)
 #define BATTERY_Y(bounds_h) (((bounds_h) - BATTERY_H) / 2)
 #else
@@ -28,6 +28,9 @@
 #endif
 
 static Layer *s_calendar_status_layer;
+#ifdef PBL_ROUND
+static GRect s_month_frame;
+#endif
 static char s_calendar_month_text[10];
 static GBitmap *s_mute_bitmap;
 static GBitmap *s_bt_bitmap;
@@ -42,8 +45,8 @@ static GRect month_text_rect(GRect bounds, GFont font) {
     const GRect measure_box = GRect(0, 0, bounds.size.w, bounds.size.h);
     const GSize text_size = graphics_text_layout_get_content_size(
         s_calendar_month_text, font, measure_box, GTextOverflowModeFill, GTextAlignmentCenter);
-    const int text_y = ((bounds.size.h - text_size.h) / 2) - 5;
-    return GRect(0, text_y, bounds.size.w, text_size.h + 3);
+    const int text_y = bounds.origin.y + (bounds.size.h - text_size.h) / 2 - 5;
+    return GRect(bounds.origin.x, text_y, bounds.size.w, text_size.h + 3);
 #else
     (void)font;
     return GRect(0, -MONTH_FONT_OFFSET, bounds.size.w, 25);
@@ -120,37 +123,56 @@ static void calendar_status_update_proc(Layer *layer, GContext *ctx) {
     GRect bounds = layer_get_bounds(layer);
     bool show_qt = show_qt_icon();
     bool connected = connection_service_peek_pebble_app_connection();
-    int icon_x = show_qt ? ICON_SLOT_2.origin.x : ICON_SLOT_1.origin.x;
     bool show_bt = connected && g_config->show_bt;
     bool show_bt_disconnect = !connected && g_config->show_bt_disconnect;
+
+#ifdef PBL_ROUND
+    // Keep connection and quiet-time icons in the left margin, along the curve.
+    const GRect icon_ring = grect_inset(bounds, GEdgeInsets(11));
+    const int32_t mute_angle = DEG_TO_TRIGANGLE(show_bt || show_bt_disconnect ? 262 : 270);
+    const int32_t connection_angle = DEG_TO_TRIGANGLE(show_qt ? 278 : 270);
+    const GRect mute_frame = grect_centered_from_polar(icon_ring, GOvalScaleModeFitCircle, mute_angle, GSize(10, 10));
+    const GRect connection_frame = grect_centered_from_polar(icon_ring, GOvalScaleModeFitCircle,
+                                                           connection_angle, GSize(10, 10));
+    const GRect month_frame = s_month_frame;
+#else
+    const int icon_x = show_qt ? ICON_SLOT_2.origin.x : ICON_SLOT_1.origin.x;
+    const GRect mute_frame = GRect(ICON_SLOT_1.origin.x, STATUS_ICON_Y(bounds.size.h, ICON_SLOT_1.size.h),
+                                  ICON_SLOT_1.size.w, ICON_SLOT_1.size.h);
+    const GRect connection_frame = GRect(icon_x, STATUS_ICON_Y(bounds.size.h, 10), 10, 10);
+    const GRect month_frame = bounds;
+#endif
 
     maybe_unload_calendar_status_bitmaps(show_qt, connected);
 
     if (show_qt) {
         ensure_mute_bitmap_loaded();
-        draw_bitmap(ctx, s_mute_bitmap, GRect(ICON_SLOT_1.origin.x, STATUS_ICON_Y(bounds.size.h, ICON_SLOT_1.size.h),
-                                              ICON_SLOT_1.size.w, ICON_SLOT_1.size.h));
+        draw_bitmap(ctx, s_mute_bitmap, mute_frame);
     }
 
     if (show_bt) {
         ensure_bt_bitmap_loaded();
-        draw_bitmap(ctx, s_bt_bitmap, GRect(icon_x, STATUS_ICON_Y(bounds.size.h, 10), 10, 10));
+        draw_bitmap(ctx, s_bt_bitmap, connection_frame);
     } else if (show_bt_disconnect) {
         ensure_bt_disconnect_bitmap_loaded();
-        draw_bitmap(ctx, s_bt_disconnect_bitmap, GRect(icon_x, STATUS_ICON_Y(bounds.size.h, 10), 10, 10));
+        draw_bitmap(ctx, s_bt_disconnect_bitmap, connection_frame);
     }
 
-    draw_month_text(ctx, bounds);
+    draw_month_text(ctx, month_frame);
 }
 
 void calendar_status_layer_create(Layer* parent_layer, GRect frame) {
     MemoryHeapProbe probe = MEMORY_HEAP_PROBE_START("calendar_status_layer_create");
 
+#ifdef PBL_ROUND
+    s_month_frame = frame;
+    s_calendar_status_layer = layer_create(layer_get_bounds(parent_layer));
+#else
     s_calendar_status_layer = layer_create(frame);
+#endif
     MEMORY_HEAP_PROBE_SAMPLE("after_layer_create", &probe);
 
     GRect bounds = layer_get_bounds(s_calendar_status_layer);
-    int w = bounds.size.w;
 
     // Set up bluetooth handler
     connection_service_subscribe((ConnectionHandlers) {
@@ -163,8 +185,14 @@ void calendar_status_layer_create(Layer* parent_layer, GRect frame) {
     layer_set_update_proc(s_calendar_status_layer, calendar_status_update_proc);
     MEMORY_HEAP_PROBE_SAMPLE("after_update_proc_set", &probe);
 
+#ifdef PBL_ROUND
+    const int battery_band_width = 24;
     battery_layer_create(s_calendar_status_layer,
-                         GRect(w - BATTERY_W - PADDING, BATTERY_Y(bounds.size.h), BATTERY_W, BATTERY_H));
+                         GRect(bounds.size.w - battery_band_width, 0, battery_band_width, bounds.size.h));
+#else
+    battery_layer_create(s_calendar_status_layer, GRect(bounds.size.w - BATTERY_W - PADDING,
+                         BATTERY_Y(bounds.size.h), BATTERY_W, BATTERY_H));
+#endif
     MEMORY_HEAP_PROBE_SAMPLE("after_battery_layer_create", &probe);
 
     layer_add_child(parent_layer, s_calendar_status_layer);
