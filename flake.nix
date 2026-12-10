@@ -29,6 +29,12 @@
             unset PEBBLE_EXTRA_PATH
             export PATH="${pkgs.mise}/bin:$PATH"
             export MISE_NODE_COMPILE=false
+
+            # Pebble stores the running emulator registry in TMPDIR.
+            runtime_dir="''${XDG_RUNTIME_DIR:-/run/user/$UID}"
+            if [[ -d "$runtime_dir" && -w "$runtime_dir" ]]; then
+              export TMPDIR="$runtime_dir"
+            fi
           '';
         };
         miseInShell = pkgs.writeShellScriptBin "mise" ''
