@@ -15,7 +15,18 @@
         pkgs = nixpkgs.legacyPackages.${system};
         miseShell = pkgs.buildFHSEnv {
           name = "mise-shell";
+          # Runtime libraries for the QEMU binary bundled with the Pebble SDK.
+          targetPkgs = pkgs: [
+            pkgs.alsa-lib
+            pkgs.glib
+            pkgs.libpng
+            pkgs.libpulseaudio
+            pkgs.pixman
+            pkgs.SDL2
+            pkgs.zlib
+          ];
           profile = ''
+            unset PEBBLE_EXTRA_PATH
             export PATH="${pkgs.mise}/bin:$PATH"
             export MISE_NODE_COMPILE=false
           '';
@@ -32,13 +43,16 @@
                 'Pebble development commands' \
                 '  prepare            Install the toolchain and JavaScript dependencies' \
                 '  build-release      Build the release' \
-                '  install-simulator  Install the release in the Pebble emulator (basalt)'
+                '  install-simulator  Install the release in the Pebble Time 2 emulator by default' \
+                '  install-time-2     Install the release in the Pebble Time 2 emulator (emery)' \
+                '  install-round-2    Install the release in the Pebble Round 2 emulator (gabbro)'
             fi
           '';
           packages =
             [
               pkgs.pipx
               pkgs.gnupg
+              pkgs.uv
               (pkgs.writeShellScriptBin "prepare" ''
                 set -e
                 mise install
@@ -49,7 +63,15 @@
                 exec mise run build -- release "$@"
               '')
               (pkgs.writeShellScriptBin "install-simulator" ''
-                exec mise exec -- pebble install build/forecaswatch2.pbw --emulator "''${PEBBLE_EMULATOR:-basalt}" "$@"
+                exec mise exec -- pebble install build/forecaswatch2.pbw --emulator "''${PEBBLE_EMULATOR:-emery}" "$@"
+              '')
+              (pkgs.writeShellScriptBin "install-time-2" ''
+                export PEBBLE_EMULATOR=emery
+                exec install-simulator "$@"
+              '')
+              (pkgs.writeShellScriptBin "install-round-2" ''
+                export PEBBLE_EMULATOR=gabbro
+                exec install-simulator "$@"
               '')
             ]
             ++ (
