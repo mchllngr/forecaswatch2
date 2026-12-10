@@ -4,14 +4,18 @@
 #include "c/services/watch_services.h"
 #include <time.h>
 
+#ifdef PBL_PLATFORM_CHALK
+#define NUM_WEEKS 2
+#else
 #define NUM_WEEKS 3
+#endif
 #define DAYS_PER_WEEK 7
 #define FONT_OFFSET 5
 #define EMERY_CALENDAR_TEXT_SHIFT_Y 5
 #define EMERY_CALENDAR_TEXT_SHIFT_X 1
 
-// emery: render calendar dates with larger fonts
-#ifdef PBL_PLATFORM_EMERY
+// Use larger date numerals on the two larger displays.
+#if defined(PBL_PLATFORM_EMERY) || defined(PBL_PLATFORM_GABBRO)
 #define CALENDAR_FONT_KEY FONT_KEY_GOTHIC_24
 #define CALENDAR_FONT_KEY_BOLD FONT_KEY_GOTHIC_24_BOLD
 #else
@@ -41,14 +45,22 @@ static int emery_calendar_text_shift_x(const char *text) {
 }
 #endif
 
-#ifdef PBL_PLATFORM_EMERY
+#if defined(PBL_PLATFORM_EMERY) || defined(PBL_PLATFORM_GABBRO)
 static GRect calendar_text_rect(GRect cell_rect, const char *text, GFont font) {
-    // emery: measure real glyph bounds and vertically center text in each date cell.
+    // Measure real glyph bounds to vertically center text in each date cell.
     const GRect measure_box = GRect(0, 0, cell_rect.size.w, cell_rect.size.h);
     const GSize text_size = graphics_text_layout_get_content_size(
         text, font, measure_box, GTextOverflowModeFill, GTextAlignmentCenter);
-    const int text_top = cell_rect.origin.y + (cell_rect.size.h - text_size.h) / 2 - EMERY_CALENDAR_TEXT_SHIFT_Y;
-    return GRect(cell_rect.origin.x - emery_calendar_text_shift_x(text), text_top, cell_rect.size.w, text_size.h);
+    int text_x = cell_rect.origin.x;
+    int text_top = cell_rect.origin.y + (cell_rect.size.h - text_size.h) / 2;
+#ifdef PBL_PLATFORM_EMERY
+    // emery: keep the original optical adjustment for the rectangular calendar.
+    text_x -= emery_calendar_text_shift_x(text);
+    text_top -= EMERY_CALENDAR_TEXT_SHIFT_Y;
+#else
+    text_top -= FONT_OFFSET;
+#endif
+    return GRect(text_x, text_top, cell_rect.size.w, text_size.h);
 }
 #else
 static GRect calendar_text_rect(GRect cell_rect, const char *text, GFont font) {

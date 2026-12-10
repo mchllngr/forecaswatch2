@@ -10,14 +10,20 @@
 #define MONTH_FONT_OFFSET 7
 #define ICON_SLOT_1 GRect(PADDING, 0, 10, 10)
 #define ICON_SLOT_2 GRect(PADDING * 2 + 10, 0, 10, 10)
-// emery: center icons in the taller status row.
-#ifdef PBL_PLATFORM_EMERY
+// Center the icons within the status row on the larger and round layouts.
+#if defined(PBL_PLATFORM_EMERY) || defined(PBL_ROUND)
 #define STATUS_ICON_Y(bounds_h, icon_h) (((bounds_h) - (icon_h)) / 2)
 #define BATTERY_Y(bounds_h) (((bounds_h) - BATTERY_H) / 2)
-#define MONTH_FONT_KEY FONT_KEY_GOTHIC_24
 #else
 #define STATUS_ICON_Y(bounds_h, icon_h) ((void)(bounds_h), (void)(icon_h), 0)
 #define BATTERY_Y(bounds_h) ((void)(bounds_h), 1)
+#endif
+
+#if defined(PBL_PLATFORM_EMERY) || defined(PBL_PLATFORM_GABBRO)
+#define MONTH_FONT_KEY FONT_KEY_GOTHIC_24
+#elif defined(PBL_PLATFORM_CHALK)
+#define MONTH_FONT_KEY FONT_KEY_GOTHIC_14
+#else
 #define MONTH_FONT_KEY FONT_KEY_GOTHIC_18
 #endif
 
@@ -31,8 +37,8 @@ static GColor s_bt_disconnect_palette[2];
 static GColor s_mute_palette[2];
 
 static GRect month_text_rect(GRect bounds, GFont font) {
-#ifdef PBL_PLATFORM_EMERY
-    // emery: vertically center month text using measured height to match taller status bar.
+#if defined(PBL_PLATFORM_EMERY) || defined(PBL_ROUND)
+    // Measure the month text to align it with the icons.
     const GRect measure_box = GRect(0, 0, bounds.size.w, bounds.size.h);
     const GSize text_size = graphics_text_layout_get_content_size(
         s_calendar_month_text, font, measure_box, GTextOverflowModeFill, GTextAlignmentCenter);

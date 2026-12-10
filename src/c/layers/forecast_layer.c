@@ -13,8 +13,20 @@
 #define TEMP_LABEL_MEASURE_BOX_W 200
 #define TEMP_LABEL_MEASURE_BOX_H 40
 #define BOTTOM_AXIS_FONT_OFFSET 4 // Adjustment for whitespace at top of font
+#ifdef PBL_ROUND
+#define BOTTOM_AXIS_H 14
+#define FORECAST_RIGHT_PAD 8
+#else
 #define BOTTOM_AXIS_H 10          // Height of the bottom axis (hour labels)
+#define FORECAST_RIGHT_PAD 0
+#endif
+#ifdef PBL_PLATFORM_CHALK
+#define MARGIN_TEMP_H 4
+#define TEMP_LABEL_FONT_KEY FONT_KEY_GOTHIC_14
+#else
 #define MARGIN_TEMP_H 7           // Height of margins for the temperature plot
+#define TEMP_LABEL_FONT_KEY FONT_KEY_GOTHIC_18
+#endif
 // emery: reserve extra bottom space for larger hour labels and tick marks.
 #ifdef PBL_PLATFORM_EMERY
 #define HOUR_LABEL_MIN_SPACING 24 // Minimum horizontal spacing for hour labels
@@ -100,7 +112,8 @@ static RenderSpec make_render_spec()
 static ForecastLayout compute_layout(GRect bounds)
 {
     ForecastLayout layout;
-    layout.graph_bounds = GRect(s_axis_left_w, 0, bounds.size.w - s_axis_left_w, bounds.size.h - FORECAST_BOTTOM_PAD);
+    layout.graph_bounds = GRect(s_axis_left_w, 0, bounds.size.w - s_axis_left_w - FORECAST_RIGHT_PAD,
+                                bounds.size.h - FORECAST_BOTTOM_PAD);
     layout.graph_plot_rect = GRect(layout.graph_bounds.origin.x, 0, layout.graph_bounds.size.w, layout.graph_bounds.size.h - BOTTOM_AXIS_H);
     layout.w = layout.graph_bounds.size.w;
     layout.h = layout.graph_bounds.size.h;
@@ -573,8 +586,13 @@ static void forecast_update_proc(Layer *layer, GContext *ctx)
         char buf[4];
 
         snprintf(buf, sizeof(buf), "%d", config_axis_hour(forecast_start_local->tm_hour + label_i));
+#ifdef PBL_ROUND
+        const int label_y = h - BOTTOM_AXIS_H - 2;
+        const int label_h = BOTTOM_AXIS_H + 2;
+#else
         const int label_y = h - BOTTOM_AXIS_H - BOTTOM_AXIS_FONT_OFFSET;
         const int label_h = BOTTOM_AXIS_H;
+#endif
         graphics_draw_text(ctx, buf,
                            fonts_get_system_font(FONT_KEY_GOTHIC_14),
                            GRect(label_x - 20, label_y, 40, label_h),
@@ -702,7 +720,10 @@ static void forecast_update_proc(Layer *layer, GContext *ctx)
     GSize hi_size = temp_label_string_size(s_buffer_hi);
     GSize lo_size = temp_label_string_size(s_buffer_lo);
     // emery: anchor hi/lo labels to the top/bottom of the axis strip to avoid clipping.
-#ifdef PBL_PLATFORM_EMERY
+#ifdef PBL_PLATFORM_CHALK
+    const int hi_y = -3;
+    const int lo_y = axis_y - lo_size.h + 1;
+#elif defined(PBL_PLATFORM_EMERY) || defined(PBL_ROUND)
     const int hi_y = 0;
     const int lo_y = axis_y - lo_size.h - 2;
 #else
@@ -710,11 +731,11 @@ static void forecast_update_proc(Layer *layer, GContext *ctx)
     const int lo_y = 22;
 #endif
     graphics_draw_text(ctx, s_buffer_hi,
-                       fonts_get_system_font(FONT_KEY_GOTHIC_18),
+                       fonts_get_system_font(TEMP_LABEL_FONT_KEY),
                        GRect(0, hi_y, s_label_strip_w, hi_size.h),
                        GTextOverflowModeFill, GTextAlignmentRight, NULL);
     graphics_draw_text(ctx, s_buffer_lo,
-                       fonts_get_system_font(FONT_KEY_GOTHIC_18),
+                       fonts_get_system_font(TEMP_LABEL_FONT_KEY),
                        GRect(0, lo_y, s_label_strip_w, lo_size.h),
                        GTextOverflowModeFill, GTextAlignmentRight, NULL);
     MEMORY_HEAP_PROBE_LOG_MIN(&redraw_probe);
@@ -723,7 +744,7 @@ static void forecast_update_proc(Layer *layer, GContext *ctx)
 
 static int temp_label_string_width(const char *text)
 {
-    const GFont font = fonts_get_system_font(FONT_KEY_GOTHIC_18);
+    const GFont font = fonts_get_system_font(TEMP_LABEL_FONT_KEY);
     const GRect box = GRect(0, 0, TEMP_LABEL_MEASURE_BOX_W, TEMP_LABEL_MEASURE_BOX_H);
     const GSize sz = graphics_text_layout_get_content_size(text, font, box, GTextOverflowModeFill,
                                                            GTextAlignmentRight);
@@ -732,7 +753,7 @@ static int temp_label_string_width(const char *text)
 
 static GSize temp_label_string_size(const char *text)
 {
-    const GFont font = fonts_get_system_font(FONT_KEY_GOTHIC_18);
+    const GFont font = fonts_get_system_font(TEMP_LABEL_FONT_KEY);
     const GRect box = GRect(0, 0, TEMP_LABEL_MEASURE_BOX_W, TEMP_LABEL_MEASURE_BOX_H);
     return graphics_text_layout_get_content_size(text, font, box, GTextOverflowModeFill,
                                                  GTextAlignmentRight);

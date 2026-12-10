@@ -133,6 +133,9 @@ static void weather_status_layer_init(GRect bounds) {
     text_layer_set_text_alignment(s_city_layer, GTextAlignmentCenter);
     text_layer_set_text_color(s_city_layer, GColorWhite);
     text_layer_set_font(s_city_layer, fonts_get_system_font(CITY_FONT_KEY));
+#ifdef PBL_ROUND
+    text_layer_set_overflow_mode(s_city_layer, GTextOverflowModeTrailingEllipsis);
+#endif
 
     // Time of next sun event (sunrise/sunset)
     s_next_sun_event_layer = text_layer_create(GRect(w - MARGIN - 6 - 40, 4 - FONT_18_OFFSET, 40, 25));

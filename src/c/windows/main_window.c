@@ -8,6 +8,7 @@
 #include "c/appendix/app_message.h"
 #include "c/appendix/persist.h"
 #include "c/appendix/memory_log.h"
+#include <stdlib.h>
 
 #define FORECAST_HEIGHT 51
 #define WEATHER_STATUS_HEIGHT 14
@@ -25,6 +26,49 @@
 
 static Window *s_main_window;
 
+#ifdef PBL_ROUND
+static GRect round_band_frame(GRect bounds, int y, int height, int max_width) {
+    const int center_x = bounds.size.w / 2;
+    const int center_y = bounds.size.h / 2;
+    const int radius = center_x - 2;
+    const int top_distance = abs(center_y - y);
+    const int bottom_distance = abs(center_y - (y + height - 1));
+    const int edge_distance = top_distance > bottom_distance ? top_distance : bottom_distance;
+    int half_width = max_width / 2;
+
+    // Fit the whole band to the circle, including the corners of its text and axes.
+    while (half_width > 0 && half_width * half_width + edge_distance * edge_distance > radius * radius) {
+        --half_width;
+    }
+
+    return GRect(center_x - half_width, y, 2 * half_width, height);
+}
+
+static void create_round_layers(Layer *parent, GRect bounds) {
+#ifdef PBL_PLATFORM_GABBRO
+    const GRect status = round_band_frame(bounds, 32, 22, 166);
+    const GRect calendar = round_band_frame(bounds, 54, 60, 198);
+    const GRect time = round_band_frame(bounds, 116, 46, 216);
+    const GRect weather = round_band_frame(bounds, 164, 16, 192);
+    const GRect forecast = round_band_frame(bounds, 180, 50, 180);
+#else
+    const GRect status = round_band_frame(bounds, 24, 15, 126);
+    const GRect calendar = round_band_frame(bounds, 40, 28, 144);
+    const GRect time = round_band_frame(bounds, 68, 41, 170);
+    const GRect weather = round_band_frame(bounds, 109, 15, 144);
+    const GRect forecast = round_band_frame(bounds, 124, 40, 120);
+#endif
+
+    forecast_layer_create(parent, forecast);
+    weather_status_layer_create(parent, weather);
+    time_layer_create(parent, time);
+    calendar_layer_create(parent, calendar);
+    calendar_status_layer_create(parent, status);
+    loading_layer_create(parent, GRect(weather.origin.x, weather.origin.y, weather.size.w,
+                                      forecast.origin.y + forecast.size.h - weather.origin.y));
+}
+#endif
+
 #ifdef PBL_PLATFORM_EMERY
 // emery: scale the main content bands proportionally to fill the taller screen
 // while preserving the legacy calendar/time/forecast balance.
@@ -41,10 +85,13 @@ static void main_window_load(Window *window) {
     // Get information about the Window
     Layer *window_layer = window_get_root_layer(window);
     GRect bounds = layer_get_bounds(window_layer);
-    int w = bounds.size.w;
-    int h = bounds.size.h;
     window_set_background_color(window, GColorBlack);
 
+#ifdef PBL_ROUND
+    create_round_layers(window_layer, bounds);
+#else
+    int w = bounds.size.w;
+    int h = bounds.size.h;
 #ifdef PBL_PLATFORM_EMERY
     // emery: pad to avoid content getting obscured by screen edge
     int content_x = EMERY_WINDOW_PAD_X;
@@ -82,6 +129,7 @@ static void main_window_load(Window *window) {
             GRect(0, 0, bounds.size.w, CALENDAR_STATUS_HEIGHT + 1));  // +1 to stop text clipping
     loading_layer_create(window_layer,
             GRect(0, h - FORECAST_HEIGHT - WEATHER_STATUS_HEIGHT, w, FORECAST_HEIGHT + WEATHER_STATUS_HEIGHT));
+#endif
 #endif
     loading_layer_refresh();
     app_message_send_startup_state(loading_layer_has_valid_data());
